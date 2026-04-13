@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+numpy
+yfinance
+pandas
+requests
+pytest
+ccxt
