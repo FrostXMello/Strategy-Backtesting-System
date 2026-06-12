@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.backtest.engine import run_backtest
 from app.data.collector import run_collection_once
 from app.data.providers import DataProviderRegistry, MarketMode
-from app.integrations.signal_services import aggregate_external_signals
+from app.integrations.signal_services import aggregate_external_signals, proxy_external
 from app.scanner.engine import scan_universe
 from app.schemas import ScannerRequest, StrategyRunRequest, StrategyRunResponse
 from app.strategy.engine import run_strategy
@@ -88,6 +88,14 @@ def strategy_run(req: StrategyRunRequest):
     if req.symbol not in symbols:
         raise HTTPException(status_code=404, detail=f"Symbol not found in {safe_mode} universe")
     candles = _providers().fetch_symbol_ohlcv(safe_mode, req.symbol, interval=req.interval, period=req.period)
+    if not candles:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"No OHLCV data for {req.symbol} ({req.interval}/{req.period}). "
+                "Try interval=1d and period=1y, or pick a different symbol."
+            ),
+        )
     signals, custom_values = run_strategy(candles, req.strategy_code, req.indicator_code or "")
     trades, metrics, curve = run_backtest(signals, req.initial_capital)
     return StrategyRunResponse(
@@ -132,4 +140,49 @@ def signals_aggregate(symbol: str, mode: str = "india", interval: str = "1d", pe
     if symbol not in symbols:
         raise HTTPException(status_code=404, detail=f"Symbol not found in {safe_mode} universe")
     return aggregate_external_signals(mode=safe_mode, symbol=symbol, interval=interval, period=period)
+
+
+@app.get("/api/external/{provider}/settings/schema")
+def external_settings_schema(provider: str):
+    return proxy_external(provider, "GET", "/api/settings/schema")
+
+
+@app.get("/api/external/{provider}/settings/current")
+def external_settings_current(provider: str):
+    return proxy_external(provider, "GET", "/api/settings/current")
+
+
+@app.post("/api/external/{provider}/settings/apply")
+def external_settings_apply(provider: str, payload: Dict):
+    return proxy_external(provider, "POST", "/api/settings/apply", payload)
+
+
+@app.post("/api/external/{provider}/signals")
+def external_signals(provider: str, payload: Dict):
+    return proxy_external(provider, "POST", "/api/signals", payload)
+
+
+@app.post("/api/external/{provider}/backtest/run")
+def external_backtest(provider: str, payload: Dict):
+    return proxy_external(provider, "POST", "/api/backtest/run", payload, timeout_s=1800)
+
+
+@app.post("/api/external/{provider}/backtest/portfolio/run")
+def external_backtest_portfolio(provider: str, payload: Dict):
+    return proxy_external(provider, "POST", "/api/backtest/portfolio/run", payload, timeout_s=1800)
+
+
+@app.post("/api/external/{provider}/backtest/start")
+def external_backtest_start(provider: str, payload: Dict):
+    return proxy_external(provider, "POST", "/api/backtest/start", payload, timeout_s=30)
+
+
+@app.get("/api/external/{provider}/backtest/jobs/{job_id}")
+def external_backtest_job(provider: str, job_id: str):
+    return proxy_external(provider, "GET", f"/api/backtest/jobs/{job_id}", None, timeout_s=30)
+
+
+@app.post("/api/external/{provider}/live/run")
+def external_live(provider: str, payload: Dict):
+    return proxy_external(provider, "POST", "/api/live/run", payload)
 

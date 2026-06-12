@@ -92,3 +92,30 @@ def _combine(a: ServiceSignal, b: ServiceSignal) -> Dict[str, Any]:
         "score": round(score, 4),
         "reason": "weighted_vote",
     }
+
+
+def external_service_url(provider: str) -> str:
+    p = (provider or "").strip().lower()
+    if p == "multi_factor":
+        return os.getenv("MULTIFACTOR_SERVICE_URL", "http://127.0.0.1:8501").rstrip("/")
+    if p == "sector_based":
+        return os.getenv("SECTOR_SERVICE_URL", "http://127.0.0.1:8502").rstrip("/")
+    raise ValueError("provider must be 'multi_factor' or 'sector_based'")
+
+
+def proxy_external(
+    provider: str, method: str, path: str, payload: Dict[str, Any] | None = None, timeout_s: int = 120
+) -> Dict[str, Any]:
+    base = external_service_url(provider)
+    endpoint = f"{base}{path}"
+    try:
+        response = requests.request(method=method.upper(), url=endpoint, json=payload, timeout=timeout_s)
+        response.raise_for_status()
+        return response.json()
+    except Exception as exc:
+        return {
+            "provider": provider,
+            "status": "error",
+            "source": endpoint,
+            "detail": str(exc),
+        }

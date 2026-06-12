@@ -6,6 +6,6 @@ import App from "../App";
 describe("App smoke", () => {
   it("renders application title", () => {
     render(<App />);
-    expect(screen.getByText("Advanced Trading Strategy & Indicator Lab")).toBeInTheDocument();
+    expect(screen.getByText("Advanced Trading Lab")).toBeInTheDocument();
   });
 });

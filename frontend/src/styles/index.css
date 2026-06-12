@@ -2,8 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
+html,
+body,
+#root {
+  min-height: 100%;
   margin: 0;
+}
+
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
   font-family: Inter, system-ui, sans-serif;
+}
+
+.trading-panel {
+  border: 1px solid rgba(51, 65, 85, 0.55);
+  border-radius: 0.5rem;
+  background: rgba(15, 23, 42, 0.65);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.06), 0 12px 40px -20px rgba(0, 0, 0, 0.65);
+}
+
+.trading-input:focus,
+.trading-btn:focus-visible {
+  outline: 2px solid rgba(16, 185, 129, 0.45);
+  outline-offset: 1px;
+}
+
+.trading-btn {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.trading-btn-primary {
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: linear-gradient(180deg, rgba(5, 150, 105, 0.95), rgba(4, 120, 87, 0.98));
+  color: rgb(240 253 244);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+.trading-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.trading-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.trading-modal {
+  box-shadow: 0 24px 80px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(16, 185, 129, 0.12);
 }
 

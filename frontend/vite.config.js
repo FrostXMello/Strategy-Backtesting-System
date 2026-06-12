@@ -10,6 +10,13 @@ export default defineConfig({
   server: {
     port: 4444,
     strictPort: true,
+    allowedHosts: true,
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8001",
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port: 4444,
